@@ -124,10 +124,11 @@ ipcMain.handle('print-html', async (_e, opts = {}) => {
       printBackground: true,
     };
     if (paperMm) {
-      // Roll: page as wide as the paper and as long as the bill (microns)
-      const px = await pw.webContents.executeJavaScript('Math.ceil(document.documentElement.getBoundingClientRect().height || document.body.scrollHeight)');
-      const zoomed = await pw.webContents.executeJavaScript('Number(getComputedStyle(document.body).zoom) || 1');
-      const heightMm = Math.max(60, Math.ceil(((px * zoomed) * 25.4) / 96) + 8);
+      // Roll: one page as wide as the paper and as long as the whole bill (microns), so the printer never cuts
+      // in the middle (e.g. before the QR code). The page's height already includes the bill's zoom.
+      await pw.webContents.insertCSS('*, *::before, *::after { page-break-inside: auto !important; break-inside: auto !important; page-break-before: auto !important; page-break-after: auto !important; }');
+      const px = await pw.webContents.executeJavaScript('Math.ceil(Math.max(document.documentElement.scrollHeight, document.documentElement.getBoundingClientRect().height))');
+      const heightMm = Math.max(60, Math.ceil((px * 25.4) / 96) + 12);
       options.pageSize = { width: Math.round(paperMm * 1000), height: Math.round(heightMm * 1000) };
       options.margins = { marginType: 'none' };
     } else {
